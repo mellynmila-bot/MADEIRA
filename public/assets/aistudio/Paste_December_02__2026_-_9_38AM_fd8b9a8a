@@ -1,0 +1,635 @@
+PRD + PROMPT MESTRE — Site da Glow Sites (foco: negócios da Madeira)
+
+Como usar: abre o Google AI Studio (Build), anexa as fotos da Lana e o logótipo da Glow (PNG), e cola TUDO o que está abaixo da linha === COLAR NO AI STUDIO === numa única mensagem. Antes de colar, troca os campos marcados com [[ ]] (número de WhatsApp, e-mail, domínio).
+
+=== COLAR NO AI STUDIO ===
+
+PAPEL
+
+És um designer-programador sénior (React + TypeScript + Tailwind + motion/react). Constrói um site de uma página (landing page), completo e premium, para a Glow Sites, uma marca que cria sites profissionais para negócios locais da Ilha da Madeira (restaurantes, alojamento, passeios, pet shops, clínicas, barbearias, comércio, funerárias, oficinas, etc.).
+
+O site tem de encantar à primeira vista: o objetivo é que o dono de um negócio da Madeira pense "se o site deles é assim, o meu vai ficar incrível" e peça um site pelo WhatsApp.
+
+OBJETIVO DO SITE
+Vender os sites da Glow a negócios da Madeira.
+Explicar porque ter site é importante e o que se perde sem ele.
+Explicar a importância de SEO, GEO e AIO (ser encontrado no Google e ser citado/recomendado pelas IAs, como o ChatGPT, Gemini e outras).
+Gerar contacto por WhatsApp (botão principal em todo o site).
+Mostrar prova social (feedbacks), o FAQ e quem está por trás da marca (Lana).
+PÚBLICO
+
+Donos e gestores de pequenos negócios da Madeira. Pouco tempo, usam sobretudo o telemóvel, muitos vivem de Instagram/Facebook/WhatsApp e ainda não têm site. Linguagem simples, próxima, sem jargão técnico (explicar SEO/GEO/AIO de forma humana).
+
+IDIOMA E TOM
+Texto do site em português de Portugal (tratamento por "tu"; usar "telemóvel", "marcações", "alojamento", "contactos", "equipa", "ecrã").
+Tom: elegante, caloroso, confiante, direto. Nada de promessas exageradas. Nunca prometer 1.º lugar no Google nem garantir recomendação das IAs: dizer que o site é "preparado para ser encontrado e recomendado".
+Não inventar estatísticas, percentagens nem números de clientes. Usar apenas afirmações qualitativas.
+IDENTIDADE VISUAL
+Paleta: branco/marfim, bege/areia e dourado com efeito espelhado (gold mirror).
+Fontes: títulos em Cormorant Garamond (serifada elegante, itálico para destaques); texto em Manrope.
+Logótipo: o símbolo "g" dourado da Glow com brilho de 4 pontas. Se foi anexado um PNG do logótipo, usar o PNG; senão, usar o componente GlowMark abaixo.
+Detalhes: bordas finas douradas, cartões em vidro claro (glass), sombras suaves, reflexos de luz que atravessam superfícies douradas, muito espaço em branco.
+Mobile-first (a maioria vai ver no telemóvel). Tem de ficar perfeito de 360px a 1440px.
+Respeitar prefers-reduced-motion (desligar animações pesadas).
+Contraste legível (texto escuro #2B2418 em fundos claros).
+STACK E ESTRUTURA
+React + TypeScript + Tailwind. Animações com motion/react (Framer Motion). Ícones com lucide-react.
+Organizar em componentes: DoorsIntro, MarqueeRow, ProjectCard, Reveal, GlowMark, SearchSimulator, FAQItem, GoldButton, WhatsAppFloat e uma secção por ficheiro/função.
+Constante única de contacto no topo (fácil de editar):
+ts
+export const CONTACT = {
+  whatsapp: "[[NÚMERO COM INDICATIVO, ex: 351912345678]]",
+  whatsappText: "Olá! Vi o site da Glow Sites e gostava de saber mais sobre um site para o meu negócio na Madeira.",
+  email: "[[email@dominio.pt]]",
+  instagram: "https://instagram.com/glow.websites",
+  domain: "[[dominio.pt]]",
+};
+export const waLink = `https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(CONTACT.whatsappText)}`;
+Todos os botões "Quero o meu site" abrem waLink (nova aba).
+Botão flutuante de WhatsApp (canto inferior direito) em todo o site, com pulso suave.
+ORDEM DAS SECÇÕES
+Intro das portas (animação ligada ao scroll) → revela o Hero
+Hero
+Porquê ter um site (a importância)
+O que estás a perder sem site (com simulador animado)
+Comparativo: sem site vs com site Glow
+Era da IA: SEO, GEO e AIO
+Para que negócios (nichos da Madeira)
+O que está incluído
+Como funciona (4 passos)
+Projetos (conceitos) em carrossel
+Feedbacks
+Quem está por trás da Glow (Lana)
+FAQ
+CTA final + rodapé
+0) INTRO DAS PORTAS (REQUISITO PRINCIPAL)
+
+Comportamento pretendido: o site abre com duas portas douradas espelhadas fechadas, com o símbolo da Glow no centro. À medida que a pessoa arrasta o dedo / faz scroll, as portas abrem-se para os lados e revelam, por trás, carrosséis infinitos de projetos (como um vídeo a passar). Quando as portas terminam de abrir, o texto do Hero surge por cima dos carrosséis e a página continua normalmente.
+
+Especificação técnica:
+
+Secção externa com height: 320vh e um contentor interno position: sticky; top: 0; height: 100vh; overflow: hidden.
+Usar useScroll com offset: ["start start", "end end"] e useSpring para suavizar o progresso p (0 → 1).
+Mapa de progresso: 0–0.06 portas fechadas; 0.06–0.55 portas a abrir; 0.35–0.7 carrossel ganha nitidez e escala; 0.7–0.9 aparece o texto do Hero.
+Camadas (z-index): carrosséis (0) → véu claro (5) → Hero (10) → portas (20) → logótipo central (30).
+Dica "Desliza para entrar" com seta a pulsar, que desaparece nos primeiros 8% do scroll.
+Funciona nativamente com o toque no telemóvel (é scroll).
+
+Código base (usar tal como está e adaptar o necessário):
+
+tsx
+// DoorsIntro.tsx
+import { useRef } from "react";
+import { motion, useScroll, useTransform, useSpring } from "motion/react";
+import { ChevronDown } from "lucide-react";
+import { PROJECTS } from "./data";
+import { MarqueeRow } from "./MarqueeRow";
+import { GlowMark } from "./GlowMark";
+import { GoldButton } from "./GoldButton";
+import { waLink } from "./contact";
+
+export function DoorsIntro() {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
+  const p = useSpring(scrollYProgress, { stiffness: 80, damping: 22, mass: 0.4 });
+
+  const leftX = useTransform(p, [0.06, 0.55], ["0%", "-101%"]);
+  const rightX = useTransform(p, [0.06, 0.55], ["0%", "101%"]);
+  const logoOpacity = useTransform(p, [0.02, 0.28], [1, 0]);
+  const logoScale = useTransform(p, [0, 0.3], [1, 1.5]);
+  const hintOpacity = useTransform(p, [0, 0.08], [1, 0]);
+  const stageScale = useTransform(p, [0.2, 0.7], [1.18, 1]);
+  const stageOpacity = useTransform(p, [0.1, 0.45], [0.35, 1]);
+  const stageBlur = useTransform(p, [0.65, 0.9], ["blur(0px)", "blur(3px)"]);
+  const veil = useTransform(p, [0.65, 0.9], [0, 0.72]);
+  const heroOpacity = useTransform(p, [0.72, 0.92], [0, 1]);
+  const heroY = useTransform(p, [0.72, 0.92], [40, 0]);
+
+  return (
+    <section ref={ref} id="inicio" className="relative h-[320vh]">
+      <div className="sticky top-0 h-screen overflow-hidden bg-[var(--cream)]">
+        {/* Carrosséis infinitos (por trás das portas) */}
+        <motion.div
+          style={{ scale: stageScale, opacity: stageOpacity, filter: stageBlur }}
+          className="absolute inset-0 flex flex-col justify-center gap-5"
+        >
+          <MarqueeRow items={PROJECTS} />
+          <MarqueeRow items={[...PROJECTS].reverse()} reverse />
+          <MarqueeRow items={[...PROJECTS.slice(3), ...PROJECTS.slice(0, 3)]} />
+        </motion.div>
+
+        {/* Véu claro para o texto ler bem */}
+        <motion.div
+          style={{ opacity: veil }}
+          className="absolute inset-0 z-[5] bg-[radial-gradient(ellipse_at_center,rgba(255,253,248,0.96),rgba(247,240,228,0.8))]"
+        />
+
+        {/* Hero */}
+        <motion.div
+          style={{ opacity: heroOpacity, y: heroY }}
+          className="absolute inset-0 z-10 grid place-items-center px-6 text-center"
+        >
+          <div className="max-w-3xl">
+            <span className="mb-4 inline-block rounded-full border border-[var(--gold)]/40 bg-white/70 px-4 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--gold-deep)]">
+              Glow Sites · Madeira
+            </span>
+            <h1 className="font-display text-[2.6rem] leading-[1.05] md:text-7xl">
+              O teu negócio na Madeira merece ser <em className="gold-text not-italic font-semibold">encontrado</em>.
+            </h1>
+            <p className="mx-auto mt-5 max-w-xl text-base text-[var(--ink-soft)] md:text-lg">
+              Sites profissionais para negócios da ilha, prontos em 24h, com domínio e alojamento incluídos —
+              preparados para o Google e para as inteligências artificiais.
+            </p>
+            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <GoldButton href={waLink}>Quero o meu site</GoldButton>
+              <a href="#porque" className="text-sm font-semibold text-[var(--gold-deep)] underline-offset-4 hover:underline">
+                Ver porque faz diferença ↓
+              </a>
+            </div>
+          </div>
+        </motion.div>
+
+        {/* Portas */}
+        <motion.div style={{ x: leftX }} className="door door-left absolute left-0 top-0 z-20 h-full w-1/2" />
+        <motion.div style={{ x: rightX }} className="door door-right absolute right-0 top-0 z-20 h-full w-1/2" />
+
+        {/* Logótipo central */}
+        <motion.div
+          style={{ opacity: logoOpacity, scale: logoScale }}
+          className="pointer-events-none absolute inset-0 z-30 grid place-items-center"
+        >
+          <GlowMark size={150} />
+        </motion.div>
+
+        {/* Dica */}
+        <motion.div
+          style={{ opacity: hintOpacity }}
+          className="pointer-events-none absolute bottom-8 left-0 right-0 z-30 flex flex-col items-center gap-1 text-xs font-semibold uppercase tracking-[0.25em] text-white drop-shadow"
+        >
+          Desliza para entrar
+          <motion.span animate={{ y: [0, 8, 0] }} transition={{ repeat: Infinity, duration: 1.6 }}>
+            <ChevronDown />
+          </motion.span>
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+tsx
+// MarqueeRow.tsx  — carrossel infinito (CSS puro, sem falhas de loop)
+import { ProjectCard } from "./ProjectCard";
+import type { Project } from "./data";
+
+export function MarqueeRow({ items, reverse = false }: { items: Project[]; reverse?: boolean }) {
+  const loop = [...items, ...items]; // duplicado para o loop ser contínuo
+  return (
+    <div className="overflow-hidden">
+      <div className={`marquee-track ${reverse ? "reverse" : ""}`}>
+        {loop.map((p, i) => (
+          <ProjectCard key={`${p.name}-${i}`} project={p} />
+        ))}
+      </div>
+    </div>
+  );
+}
+tsx
+// data.ts — projetos de CONCEITO (não são clientes reais; mostrar a etiqueta "Conceito")
+export type Project = { niche: string; name: string; city: string; line: string; from: string; to: string };
+
+export const PROJECTS: Project[] = [
+  { niche: "Restaurante", name: "Maré Alta", city: "Funchal", line: "Menu digital e reservas", from: "#F7EBD3", to: "#C9A24B" },
+  { niche: "Alojamento local", name: "Casa do Miradouro", city: "Ponta do Sol", line: "Reservas diretas", from: "#EFE6D6", to: "#B8913A" },
+  { niche: "Passeios e experiências", name: "Levada Aventura", city: "Santana", line: "Marcações em 3 idiomas", from: "#E6EFE3", to: "#9DB387" },
+  { niche: "Pet shop", name: "Patinhas da Ilha", city: "Funchal", line: "Produtos e banhos", from: "#FBEFD9", to: "#E0A458" },
+  { niche: "Clínica", name: "Clínica Bem-Estar", city: "Câmara de Lobos", line: "Marcação de consultas", from: "#EEF2F3", to: "#A9BFC7" },
+  { niche: "Barbearia", name: "Barbearia Cedro", city: "Machico", line: "Agenda online", from: "#EDE3D6", to: "#6B5A45" },
+  { niche: "Floricultura", name: "Flor da Madeira", city: "Funchal", line: "Encomendas por WhatsApp", from: "#F9E9EA", to: "#D79AA3" },
+  { niche: "Serviços funerários", name: "Serenidade", city: "Funchal", line: "Apoio 24h, com respeito", from: "#F0ECE6", to: "#8E8574" },
+];
+tsx
+// ProjectCard.tsx — janela de browser estilizada (substituir por capturas reais quando existirem)
+import type { Project } from "./data";
+
+export function ProjectCard({ project: p }: { project: Project }) {
+  return (
+    <div className="relative w-[260px] shrink-0 overflow-hidden rounded-2xl border border-[var(--gold)]/40 bg-white shadow-[0_18px_50px_-20px_rgba(140,106,31,0.45)] md:w-[340px]">
+      <div className="flex items-center gap-1.5 border-b border-black/5 bg-[#faf6ee] px-3 py-2">
+        <span className="h-2 w-2 rounded-full bg-[#e8c9c9]" />
+        <span className="h-2 w-2 rounded-full bg-[#ecdcb0]" />
+        <span className="h-2 w-2 rounded-full bg-[#cfe0c9]" />
+        <span className="ml-2 truncate rounded-full bg-white px-3 py-0.5 text-[10px] text-[var(--ink-soft)]">
+          {p.name.toLowerCase().replace(/\s/g, "")}.pt
+        </span>
+      </div>
+      <div className="p-4" style={{ background: `linear-gradient(135deg, ${p.from}, ${p.to}33)` }}>
+        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--gold-deep)]">{p.niche}</p>
+        <h3 className="font-display mt-1 text-2xl leading-tight">{p.name}</h3>
+        <p className="text-xs text-[var(--ink-soft)]">{p.city}, Madeira</p>
+        <div className="mt-4 space-y-1.5">
+          <div className="h-2 w-4/5 rounded bg-black/10" />
+          <div className="h-2 w-3/5 rounded bg-black/10" />
+        </div>
+        <div className="mt-4 flex items-center justify-between">
+          <span className="rounded-full bg-[var(--ink)] px-3 py-1 text-[10px] font-semibold text-white">{p.line}</span>
+          <span className="text-[9px] uppercase tracking-widest text-[var(--ink-soft)]">Conceito</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+CSS GLOBAL (index.css) — usar tal como está
+css
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Manrope:wght@400;500;600;700&display=swap');
+
+:root {
+  --ivory: #FFFDF8;
+  --cream: #F7F0E4;
+  --beige: #E9DDC8;
+  --sand: #D8C5A2;
+  --gold: #C9A24B;
+  --gold-light: #F3E0A0;
+  --gold-deep: #8C6A1F;
+  --ink: #2B2418;
+  --ink-soft: #6B5E48;
+}
+
+html { scroll-behavior: smooth; }
+body { background: var(--ivory); color: var(--ink); font-family: 'Manrope', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.font-display { font-family: 'Cormorant Garamond', Georgia, serif; }
+
+/* Dourado espelhado */
+.gold-mirror {
+  background: linear-gradient(135deg, #8C6A1F 0%, #D9B65E 18%, #FFF3C4 34%, #C9A24B 52%, #F3E0A0 70%, #8C6A1F 100%);
+}
+.gold-text {
+  background: linear-gradient(110deg, #8C6A1F 0%, #E9CE7D 30%, #FFF3C4 50%, #C9A24B 70%, #8C6A1F 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: shine 6s linear infinite;
+}
+@keyframes shine { to { background-position: 200% center; } }
+
+/* Reflexo de luz a atravessar superfícies douradas */
+.sheen { position: relative; overflow: hidden; }
+.sheen::after {
+  content: ""; position: absolute; inset: -50% -120%;
+  background: linear-gradient(115deg, transparent 40%, rgba(255,255,255,.6) 50%, transparent 60%);
+  transform: translateX(-60%); animation: sheen 5.5s ease-in-out infinite; pointer-events: none;
+}
+@keyframes sheen { 0%, 55% { transform: translateX(-60%); } 100% { transform: translateX(60%); } }
+
+/* Portas */
+.door {
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.0) 0 58px, rgba(255,255,255,.18) 58px 59px),
+    linear-gradient(135deg, #8C6A1F 0%, #D9B65E 18%, #FFF3C4 34%, #C9A24B 52%, #F3E0A0 70%, #8C6A1F 100%);
+  box-shadow: inset 0 0 80px rgba(80,55,10,.35);
+  overflow: hidden; will-change: transform;
+}
+.door::before { content: ""; position: absolute; inset: 18px; border: 1px solid rgba(255,255,255,.6); border-radius: 6px; }
+.door::after {
+  content: ""; position: absolute; inset: -50% -120%;
+  background: linear-gradient(115deg, transparent 40%, rgba(255,255,255,.55) 50%, transparent 60%);
+  animation: sheen 5.5s ease-in-out infinite;
+}
+.door-left { border-right: 1px solid rgba(255,255,255,.7); }
+.door-right { border-left: 1px solid rgba(255,255,255,.7); }
+
+/* Carrossel infinito */
+.marquee-track { display: flex; width: max-content; gap: 1.25rem; padding-left: 1.25rem; animation: marquee-left 60s linear infinite; }
+.marquee-track.reverse { animation-name: marquee-right; }
+@keyframes marquee-left { to { transform: translateX(-50%); } }
+@keyframes marquee-right { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+
+/* Cartões e botões */
+.card-glass { background: rgba(255,253,248,.72); backdrop-filter: blur(10px); border: 1px solid rgba(201,162,75,.35); box-shadow: 0 20px 50px -28px rgba(140,106,31,.5); }
+.btn-gold { position: relative; overflow: hidden; border-radius: 9999px; padding: .95rem 1.8rem; font-weight: 700; color: #2B2418; letter-spacing: .01em;
+  background: linear-gradient(135deg, #D9B65E, #FFF3C4 40%, #C9A24B 70%, #B8913A); box-shadow: 0 12px 30px -10px rgba(140,106,31,.65), inset 0 1px 0 rgba(255,255,255,.7); transition: transform .25s ease, box-shadow .25s ease; }
+.btn-gold:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 18px 38px -12px rgba(140,106,31,.75), inset 0 1px 0 rgba(255,255,255,.8); }
+.btn-gold::after { content: ""; position: absolute; inset: -50% -120%; background: linear-gradient(115deg, transparent 40%, rgba(255,255,255,.65) 50%, transparent 60%); animation: sheen 4.5s ease-in-out infinite; pointer-events: none; }
+
+.divider-gold { height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+}
+COMPONENTES AUXILIARES (usar tal como estão)
+tsx
+// GlowMark.tsx — símbolo da Glow (substituir pelo PNG do logótipo se anexado)
+export function GlowMark({ size = 120 }: { size?: number }) {
+  return (
+    <div className="gold-mirror sheen relative grid place-items-center rounded-full shadow-[0_25px_60px_-15px_rgba(80,55,10,.6)] ring-4 ring-white/50"
+         style={{ width: size, height: size }}>
+      <span className="font-display italic text-white drop-shadow" style={{ fontSize: size * 0.72, lineHeight: 1, marginTop: -size * 0.06 }}>g</span>
+      <svg className="absolute" style={{ right: size * 0.12, bottom: size * 0.2, width: size * 0.2 }} viewBox="0 0 24 24" fill="white">
+        <path d="M12 0c.8 6.4 5.6 11.2 12 12-6.4.8-11.2 5.6-12 12-.8-6.4-5.6-11.2-12-12C6.4 11.2 11.2 6.4 12 0z" />
+      </svg>
+    </div>
+  );
+}
+tsx
+// GoldButton.tsx
+export function GoldButton({ href, children }: { href: string; children: React.ReactNode }) {
+  return <a href={href} target="_blank" rel="noopener noreferrer" className="btn-gold inline-block">{children}</a>;
+}
+tsx
+// Reveal.tsx — entrada suave ao fazer scroll
+import { motion } from "motion/react";
+export function Reveal({ children, delay = 0, y = 28, className = "" }:
+  { children: React.ReactNode; delay?: number; y?: number; className?: string }) {
+  return (
+    <motion.div className={className} initial={{ opacity: 0, y }} whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-80px" }} transition={{ duration: 0.8, delay, ease: [0.22, 1, 0.36, 1] }}>
+      {children}
+    </motion.div>
+  );
+}
+tsx
+// FAQItem.tsx
+import { useState } from "react";
+import { motion, AnimatePresence } from "motion/react";
+export function FAQItem({ q, a }: { q: string; a: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="card-glass rounded-2xl">
+      <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center justify-between gap-4 p-5 text-left">
+        <span className="font-display text-xl md:text-2xl">{q}</span>
+        <motion.span animate={{ rotate: open ? 45 : 0 }} className="text-3xl leading-none text-[var(--gold)]">+</motion.span>
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.35, ease: "easeInOut" }} className="overflow-hidden">
+            <p className="px-5 pb-5 text-[var(--ink-soft)]">{a}</p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+tsx
+// SearchSimulator.tsx — simulador animado "sem site" vs "com site" (resultado ILUSTRATIVO)
+import { useState } from "react";
+import { motion, AnimatePresence } from "motion/react";
+import { Search, Sparkles, MapPin, Globe } from "lucide-react";
+
+const OTHERS = [
+  { name: "Restaurante Vista Mar", meta: "Site oficial · Funchal" },
+  { name: "Tasca do Porto", meta: "Site oficial · Funchal" },
+];
+
+export function SearchSimulator() {
+  const [hasSite, setHasSite] = useState(false);
+  return (
+    <div className="mx-auto max-w-3xl">
+      <div className="mb-6 flex justify-center">
+        <div className="inline-flex rounded-full border border-[var(--gold)]/40 bg-[var(--cream)] p-1">
+          {[{ l: "Sem site", v: false }, { l: "Com site Glow", v: true }].map((o) => (
+            <button key={o.l} onClick={() => setHasSite(o.v)} className="relative z-10 px-5 py-2 text-sm font-semibold">
+              {hasSite === o.v && <motion.span layoutId="pill" className="gold-mirror absolute inset-0 -z-10 rounded-full" />}
+              {o.l}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="card-glass rounded-3xl p-5 md:p-7">
+        <div className="flex items-center gap-3 rounded-full border border-black/10 bg-white px-4 py-3 text-sm">
+          <Search size={16} className="text-[var(--gold-deep)]" /> restaurante no Funchal
+        </div>
+
+        <AnimatePresence mode="wait">
+          <motion.div key={hasSite ? "com" : "sem"} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -14 }} transition={{ duration: 0.4 }} className="mt-5 space-y-3">
+            {hasSite && (
+              <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.15 }}
+                className="rounded-2xl border border-[var(--gold)]/50 bg-gradient-to-br from-[#FFF8E3] to-white p-4">
+                <p className="mb-1 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[var(--gold-deep)]"><Sparkles size={14} /> Resposta da IA</p>
+                <p className="text-sm">Uma boa opção no Funchal é o <strong>teu negócio</strong>: menu atualizado, localização no mapa e marcação direta por WhatsApp.</p>
+              </motion.div>
+            )}
+            {hasSite && (
+              <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 }}
+                className="sheen rounded-2xl border-2 border-[var(--gold)] bg-white p-4 shadow-lg">
+                <p className="flex items-center gap-2 font-semibold"><Globe size={16} className="text-[var(--gold-deep)]" /> O Teu Negócio — Site oficial</p>
+                <p className="text-xs text-[var(--ink-soft)]">Menu · Horários · Marcações pelo WhatsApp · PT / EN / DE</p>
+              </motion.div>
+            )}
+            {OTHERS.map((r, i) => (
+              <div key={r.name} className="rounded-2xl border border-black/5 bg-white/70 p-4">
+                <p className="flex items-center gap-2 font-semibold"><MapPin size={16} className="text-[var(--ink-soft)]" /> {r.name}</p>
+                <p className="text-xs text-[var(--ink-soft)]">{r.meta}</p>
+              </div>
+            ))}
+            {!hasSite && (
+              <div className="rounded-2xl border-2 border-dashed border-black/15 p-4 text-center text-sm text-[var(--ink-soft)]">
+                O teu negócio não aparece aqui. O cliente escolhe quem encontra.
+              </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
+        <p className="mt-4 text-center text-[11px] text-[var(--ink-soft)]">Exemplo ilustrativo. Os resultados reais dependem de vários fatores.</p>
+      </div>
+    </div>
+  );
+}
+tsx
+// WhatsAppFloat.tsx
+import { motion } from "motion/react";
+import { MessageCircle } from "lucide-react";
+import { waLink } from "./contact";
+export function WhatsAppFloat() {
+  return (
+    <motion.a href={waLink} target="_blank" rel="noopener noreferrer" aria-label="Falar no WhatsApp"
+      initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 1.2, type: "spring" }}
+      className="fixed bottom-5 right-5 z-50 grid h-14 w-14 place-items-center rounded-full bg-[#25D366] text-white shadow-xl">
+      <span className="absolute inset-0 animate-ping rounded-full bg-[#25D366]/40" />
+      <MessageCircle className="relative" />
+    </motion.a>
+  );
+}
+SECÇÕES 1 A 13 — CONTEÚDO (copy final) E ANIMAÇÕES
+
+Todas as secções: fundo alternando --ivory e --cream, títulos em font-display, subtítulo pequeno dourado em maiúsculas (eyebrow), Reveal nos blocos, separador divider-gold entre secções. Cada secção termina, sempre que fizer sentido, com o botão "Quero o meu site".
+
+1) HERO
+
+Já está dentro da DoorsIntro (título, subtítulo e CTAs). Manter exatamente esse texto:
+
+Eyebrow: Glow Sites · Madeira
+H1: O teu negócio na Madeira merece ser encontrado.
+Subtítulo: Sites profissionais para negócios da ilha, prontos em 24h, com domínio e alojamento incluídos — preparados para o Google e para as inteligências artificiais.
+CTAs: Quero o meu site (WhatsApp) · Ver porque faz diferença ↓ (âncora #porque)
+2) PORQUÊ TER UM SITE (id="porque")
+Eyebrow: A importância de ter um site
+Título: Hoje, quem não está na internet, não existe para quem procura.
+Intro: Na Madeira, muita gente decide onde ir, comer, ficar ou comprar no telemóvel, muitas vezes ainda antes de sair de casa — e muitos visitantes pesquisam na ilha antes de chegar. O teu site é a tua montra aberta 24 horas por dia.
+5 cartões em grelha (ícone dourado + título + texto curto), entrada em cascata (stagger 0.1s) e leve elevação no hover:
+Aparece quando te procuram — Quando alguém pesquisa o teu tipo de negócio na tua zona, o site dá-te uma presença que redes sociais sozinhas nem sempre garantem.
+Passa confiança — Um site profissional mostra que o teu negócio é sério, organizado e real, antes de o cliente falar contigo.
+Mais contactos, menos mensagens perdidas — Botão de WhatsApp, mapa, horários e serviços num só sítio. O cliente tem tudo à mão e fala contigo direto.
+É teu, não depende de algoritmos — Redes sociais mudam as regras quando querem. O teu site é um espaço teu, que não depende de alcance nem de arrendamento.
+Fala com os turistas na língua deles — Versões em português, inglês e alemão ajudam-te a receber melhor quem visita a ilha. (Idiomas conforme combinado.)
+3) O QUE ESTÁS A PERDER SEM SITE
+Eyebrow: O que estás a perder
+Título: Cada pesquisa sem resposta é um cliente que vai para outro sítio.
+Lista animada (cada linha entra da esquerda com um ✕ dourado):
+Clientes que procuram no Google e escolhem quem tem site.
+Turistas que querem ver menu, horários ou preços antes de decidir.
+Contactos que se perdem porque a informação está espalhada.
+Recomendações das IAs, que só citam quem tem informação clara online.
+Credibilidade perante quem ainda não te conhece.
+Abaixo: componente <SearchSimulator /> (interativo, código acima). Título do bloco: "Vê a diferença numa pesquisa".
+4) COMPARATIVO
+Eyebrow: Lado a lado
+Título: Só redes sociais vs. site profissional Glow
+Tabela/cartões de duas colunas (a coluna Glow com borda dourada espelhada e leve brilho; as linhas entram em cascata; ✕ cinzento à esquerda, ✓ dourado à direita):
+	Só redes sociais / WhatsApp	Site Glow
+Aparece nas pesquisas do Google	Raramente	Preparado para isso (SEO)
+Pode ser citado pelas IAs	Pouco provável	Estruturado para isso (GEO/AIO)
+Informação completa num só sítio	Espalhada	Sim
+Menu, serviços e preços sempre visíveis	Perdem-se no feed	Sim
+Contacto direto por WhatsApp	Depende de conversa	Botão em todas as secções
+Imagem profissional	Depende do perfil	Design premium
+Funciona para turistas (vários idiomas)	Não	Sim (conforme combinado)
+O espaço é teu	Não	Sim
+5) ERA DA IA — SEO, GEO e AIO
+Eyebrow: Ser encontrado em 2026
+Título: Agora já não pesquisam só no Google. Também perguntam às IAs.
+Intro: Cada vez mais pessoas perguntam ao ChatGPT, ao Gemini e a outras IAs "qual é o melhor restaurante no Funchal?". As IAs respondem com base na informação clara que encontram online. Se o teu negócio não tem um site bem estruturado, é difícil ser mencionado.
+Três cartões grandes com número animado (01, 02, 03) e ícone:
+SEO — Otimização para o Google. Estrutura, títulos, velocidade e textos pensados para que o Google perceba o teu negócio e o mostre a quem procura na tua zona.
+GEO — Otimização para motores generativos. Informação clara, objetiva e organizada, para que as IAs conseguirem perceber quem és, o que fazes e onde estás, e possam citar-te nas respostas.
+AIO — Otimização para a IA. Perguntas frequentes, dados estruturados (schema.org) e conteúdo fácil de ler por máquinas, para facilitar que assistentes e pesquisas por IA recomendem o teu negócio.
+Faixa dourada espelhada com a frase: "Quem tem a informação mais clara é quem é recomendado."
+Nota pequena e honesta: Ninguém pode garantir o 1.º lugar no Google nem a recomendação das IAs. O que fazemos é preparar tudo para te dar as melhores hipóteses.
+Animação: ao entrar em vista, uma "barra de pesquisa" digita (efeito typewriter) a frase "melhor restaurante no Funchal" e uma bolha de resposta de IA surge por baixo com brilho dourado.
+6) PARA QUE NEGÓCIOS (nichos)
+Eyebrow: Feito para a ilha
+Título: Para todos os negócios da Madeira.
+Subtítulo: Do Funchal ao Porto Moniz, de Santana a Porto Santo. Se atendes clientes na ilha, o teu negócio pode ser encontrado.
+Grelha de "pills"/cartões com ícone (lucide): Restaurantes e cafés · Alojamento local · Passeios e experiências · Pet shops e veterinários · Clínicas e saúde · Barbearias e salões · Lojas e comércio local · Oficinas e serviços · Floristas · Serviços funerários · Eventos e fotografia · Profissionais independentes.
+Animação: entrada em cascata e leve flutuação (y: [0,-4,0]) com atrasos diferentes.
+7) O QUE ESTÁ INCLUÍDO
+Eyebrow: Tudo pronto
+Título: Entregamos o site completo, pronto a usar.
+Lista em duas colunas com ✓ dourado:
+Site profissional e personalizado ao teu negócio
+Domínio e alojamento incluídos
+Perfeito no telemóvel, tablet e computador
+Botão de WhatsApp e mapa de localização
+Menu, serviços, galeria e horários
+Estrutura SEO + GEO + AIO base
+Perguntas frequentes (FAQ) para ajudar clientes e IAs
+Versões em PT / EN / DE (conforme combinado)
+Entrega rápida: em 24h
+Frase: O que está incluído pode variar consoante o teu negócio. Falamos e ajustamos.
+Não colocar preços. Incluir botão "Pedir proposta pelo WhatsApp".
+8) COMO FUNCIONA
+Eyebrow: Simples e rápido
+Título: Do primeiro contacto ao teu site no ar.
+Linha do tempo horizontal (vertical no telemóvel) com a linha dourada a "desenhar-se" ao entrar em vista (pathLength / scaleX de 0 a 1):
+Falamos — Conversamos pelo WhatsApp sobre o teu negócio.
+Enviás o essencial — Nome, fotos, serviços, horários e contactos.
+Criamos — Desenhamos o teu site com a tua identidade.
+Publicamos — Revês, ajustamos e o site fica no ar, com domínio e alojamento.
+9) PROJETOS (id="projetos")
+Eyebrow: Exemplos
+Título: Vê como o teu negócio pode ficar.
+Subtítulo: Conceitos criados para negócios da Madeira. Cada site é feito à medida.
+Reutilizar MarqueeRow (duas linhas em sentidos opostos, pausa ao passar o rato) com os mesmos PROJECTS. Manter a etiqueta "Conceito" em cada cartão.
+CTA: Quero um destes para o meu negócio.
+10) FEEDBACKS
+Eyebrow: Quem já confiou
+Título: O que dizem os clientes da Glow.
+Carrossel horizontal com cartões em vidro, aspas douradas grandes, nome/tipo de negócio, e autoplay lento com pausa ao toque.
+Usar este array (a Lana vai substituir/adicionar feedbacks reais; não inventar depoimentos):
+ts
+export const FEEDBACKS = [
+  {
+    name: "Cliente da Glow Sites",
+    business: "Estúdio de beleza · Portugal",
+    text: "Quando mudei para Portugal sentia que estava a começar do zero e a competir com profissionais que já estavam cá há anos. O site mudou tudo! Uma cliente disse-me que pesquisou no Google, viu o meu site e percebeu na hora a qualidade do meu trabalho. Obrigada pelo trabalho incrível.",
+  },
+  { name: "[[Nome]]", business: "[[Negócio · Localidade]]", text: "[[Feedback real a adicionar]]" },
+  { name: "[[Nome]]", business: "[[Negócio · Localidade]]", text: "[[Feedback real a adicionar]]" },
+];
+Se houver placeholders, não mostrar os cartões com [[ ]] no site publicado (filtrar os que ainda não foram preenchidos).
+11) QUEM ESTÁ POR TRÁS DA GLOW — LANA
+Layout em duas colunas: foto da Lana à esquerda (as fotos anexadas) com moldura dourada espelhada e leve movimento de reflexo; texto à direita. No telemóvel, foto em cima.
+Eyebrow: Quem está por trás da Glow
+Título: Prazer, eu sou a Lana Gonzalez.
+Texto (usar este, a Lana pode editar):
+
+Sou web designer e desenvolvedora. Depois de 5 anos a criar projetos no mercado corporativo para grandes empresas, decidi fundar a Glow Sites. Uno tecnologia de ponta e estratégia visual para trazer esse padrão de excelência a negócios locais — agora com foco nos negócios da Madeira, que merecem estar bem posicionados online. Acredito que um negócio pequeno pode ter uma presença digital de grande marca. O teu site não é só uma página: é a tua montra, a tua credibilidade e uma forma de seres encontrado.
+
+Três "selos" pequenos com ícone: Design premium · Estratégia para Google e IAs · Atendimento próximo.
+CTA: Falar com a Lana (WhatsApp).
+Nota: não afirmar o local de residência da Lana.
+12) FAQ (id="faq")
+Eyebrow: Perguntas frequentes
+Título: Tira as tuas dúvidas.
+Usar FAQItem com estas perguntas e respostas:
+Quanto tempo demora a ter o meu site? — Depois de recebermos as informações e fotos do teu negócio, o site fica pronto em cerca de 24 horas.
+O domínio e o alojamento estão incluídos? — Sim. Entregamos o site pronto, no ar, com domínio e alojamento incluídos.
+Preciso de saber de tecnologia? — Nada. Falamos por WhatsApp, tu envias as informações e nós tratamos de tudo.
+O site funciona bem no telemóvel? — Sim. Todos os sites são pensados primeiro para telemóvel, que é onde a maioria dos clientes te vai encontrar.
+Vou aparecer em primeiro no Google? — Ninguém honesto pode garantir isso. O que fazemos é preparar o teu site com boas práticas de SEO para te dar as melhores hipóteses de ser encontrado.
+As IAs vão recomendar o meu negócio? — Não há garantias, mas um site claro, completo e bem estruturado facilita muito que as IAs percebam e citem o teu negócio. É para isso que aplicamos GEO e AIO.
+Tenho de ter uma empresa grande para ter site? — Não. Trabalhamos com negócios de todos os tamanhos, de profissionais independentes a lojas e restaurantes.
+Podem fazer o site em inglês e alemão? — Sim, podemos incluir versões em outros idiomas para receberes melhor os visitantes da ilha. Falamos sobre isso na proposta.
+Posso pedir alterações depois? — Sim. Falamos pelo WhatsApp e ajustamos. Combinamos contigo o que está incluído.
+Como é que começo? — Clica em "Quero o meu site" e envia uma mensagem com o nome do teu negócio. Respondemos rapidamente.
+Marcação JSON-LD FAQPage no index.html com estas mesmas perguntas.
+13) CTA FINAL + RODAPÉ
+Bloco largo com fundo dourado espelhado e reflexo animado (sheen), texto escuro:
+Título: Vamos pôr o teu negócio no mapa?
+Texto: Envia-nos uma mensagem com o nome do teu negócio. Mostramos-te como o teu site pode ficar.
+Botão grande (fundo branco/marfim, texto dourado-escuro): Falar no WhatsApp
+Rodapé: GlowMark pequeno + "Glow Sites · Sites para negócios da Madeira 🇧🇷🇵🇹", links de âncora (Porquê, Projetos, FAQ), WhatsApp, e-mail, Instagram (@glow.websites), "© 2026 Glow Sites".
+NAVEGAÇÃO
+Barra fixa no topo que só aparece depois de a intro das portas terminar (usar o progresso do scroll), fundo marfim translúcido com blur, GlowMark pequeno à esquerda, links (Porquê · Projetos · FAQ) e botão dourado "WhatsApp".
+Menu hambúrguer no telemóvel, com animação de abertura.
+SEO TÉCNICO (index.html)
+html
+<html lang="pt-PT">
+<title>Glow Sites | Sites para negócios da Madeira</title>
+<meta name="description" content="Sites profissionais para negócios da Madeira, prontos em 24h, com domínio e alojamento incluídos. Preparados para o Google e para as IAs.">
+<meta property="og:title" content="Glow Sites | Sites para negócios da Madeira">
+<meta property="og:description" content="O teu negócio na Madeira merece ser encontrado. Sites premium prontos em 24h.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#C9A24B">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "ProfessionalService",
+  "name": "Glow Sites",
+  "description": "Criação de sites profissionais para negócios da Ilha da Madeira.",
+  "areaServed": { "@type": "AdministrativeArea", "name": "Madeira, Portugal" },
+  "founder": { "@type": "Person", "name": "Lana Gonzalez" },
+  "sameAs": ["https://instagram.com/glow.websites"]
+}
+</script>
+HTML semântico (header, main, section, h1 único, h2 por secção), alt em todas as imagens, loading="lazy" nas imagens abaixo da dobra.
+REGRAS DE QUALIDADE
+Fluido a 60fps; animar só transform e opacity sempre que possível; will-change: transform nas portas.
+Não usar bibliotecas pesadas além das indicadas.
+Nada de texto "lorem ipsum". Todo o texto vem deste documento.
+Se faltar uma foto, usar um placeholder elegante (gradiente bege com o símbolo GlowMark), nunca imagem de banco genérica.
+Não colocar preços, estatísticas inventadas, garantias de ranking ou depoimentos falsos.
+Todos os links de contacto usam a constante CONTACT.
+No fim, confirma que: (1) a intro das portas abre com o scroll/toque; (2) os carrosséis são infinitos sem saltos; (3) o simulador alterna entre "Sem site" e "Com site Glow"; (4) o FAQ abre e fecha; (5) todos os botões abrem o WhatsApp; (6) não há erros na consola.
+
+=== FIM DO PROMPT ===
+
+DEPOIS DE GERAR (prompts curtos para ajustar no AI Studio)
+"As portas estão a abrir cedo/tarde demais. Ajusta o intervalo de leftX e rightX para [0.1, 0.6]."
+"Substitui os cartões do carrossel por estas capturas de ecrã reais" (anexar imagens dos sites dela).
+"Usa o logótipo anexado (PNG) no lugar do GlowMark."
+"Troca [[NÚMERO]] pelo número de WhatsApp e [[email]]/[[dominio]] pelos reais."
+"Adiciona uma versão em inglês com um botão PT | EN no topo."
+CHECKLIST ANTES DE PUBLICAR
+[ ] Número de WhatsApp e e-mail reais
+[ ] Fotos da Lana e logótipo
+[ ] Feedbacks reais (confirmar que o cliente autorizou a publicação do nome/texto)
+[ ] Domínio próprio no link do Instagram (trocar o vercel.app)
+[ ] Testar no telemóvel (iPhone e Android) o scroll das portas

@@ -1,0 +1,6 @@
+{
+  "name": "Glow Sites",
+  "description": "Sites profissionais para negócios da Madeira, prontos em 24h, com domínio e alojamento incluídos. Preparados para o Google e para as IAs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
